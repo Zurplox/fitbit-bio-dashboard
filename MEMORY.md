@@ -73,6 +73,8 @@ Consumer fitness app: quiet top bar, hero with three rings (Recovery, Sleep, Tra
 - Deck navigation is now a true rotation: `cycleStack()` moves the front card to the back (`appendChild`) or the back card to the front, then `stackTo(0)`; `goToSection()` moves a chosen card to the front. DOM order no longer shuffles. Compact stacking restored (6px offsets), no fanned peek.
 - Fixed two QA regressions: factor cards with `data-score=0` were being styled as damaged (bad state now requires a real tier or band), and the first rotation attempt moved the *next* card instead of the front one.
 
+- Touch-up pass (2026-12-02): proxies carry `data-order`, so the counter, progress rail and aria-live announcement show the real position after DOM rotation (they were stuck at 1/N). `goToSection` rotates the cards in front to the back in order instead of pulling one out of the middle. `cycleStack` guards before sound/haptics. Small-phone CSS hides explanatory lines and tightens type so every card fits its credit-card shape at 320px. Inner "04 / 10" sub-deck index hidden in Cards mode. Deck hint text updated. Dark contrast checked: all new text ≥ 4.89:1.
+
 ## Next steps
 - After a real sync, check the Data sources panel for anything still "not measured".
 - Keep `MEMORY.md` short; condense this again if it grows.

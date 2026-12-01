@@ -529,7 +529,7 @@
           </button>`;
         }).join("")}
       </div>
-      <p class="sub deck-hint">Press the top card to send it to the back.</p>
+      <p class="sub deck-hint">Swipe hard or use ← → to turn the deck.</p>
     </div>` : "";
 
     const recoveryTier = tierOf(recovery.score);
@@ -920,9 +920,10 @@
   function collectResultCards() {
     if (cardOrigins.size) return;
     const viewport = $("stackViewport");
-    document.querySelectorAll("#stackViewport [data-result-key]").forEach((card) => {
+    document.querySelectorAll("#stackViewport [data-result-key]").forEach((card, order) => {
       const proxy = document.createElement("section");
       proxy.className = "section stack-proxy";
+      proxy.dataset.order = String(order);
       proxy.dataset.label = card.dataset.label || "";
       proxy.dataset.sectionId = (card.parentElement.closest(".section") || {}).id || "";
       proxy.dataset.tier = card.dataset.tier
@@ -1143,10 +1144,12 @@
     const fallbackTitles = { today: "Today", markers: "Health markers", sources: "Data sources" };
     const title = active.dataset.label || active.querySelector("h2")?.textContent || fallbackTitles[active.id] || active.id;
     $("pageTitle").textContent = title;
+    const position = has(Number(active.dataset.order)) && active.dataset.order !== undefined
+      ? Number(active.dataset.order) + 1 : state.stackIndex + 1;
     const live = $("stackLive");
-    if (live) live.textContent = `Card ${state.stackIndex + 1} of ${sections.length}: ${title}`;
+    if (live) live.textContent = `Card ${position} of ${sections.length}: ${title}`;
     const count = $("stackCount");
-    if (count) count.textContent = `${state.stackIndex + 1} / ${sections.length}`;
+    if (count) count.textContent = `${position} / ${sections.length}`;
     document.querySelectorAll(".nav a, .tabbar a").forEach((link) =>
       link.setAttribute("aria-current", String(link.getAttribute("href") === `#${active.dataset.sectionId || active.id}`))
     );
@@ -1157,7 +1160,7 @@
       nextLabel.textContent = `Next: ${nextTitle}`;
     }
     const rail = $("stackRail");
-    if (rail) rail.style.width = `${((state.stackIndex + 1) / sections.length) * 100}%`;
+    if (rail) rail.style.width = `${(position / sections.length) * 100}%`;
 
     if (active.dataset.state === "bad" && !state.badSeen.has(active.dataset.label)) {
       state.badSeen.add(active.dataset.label);
@@ -1182,10 +1185,10 @@
     const sections = stackSections();
     const card = delta > 0 ? sections[state.stackIndex]
       : sections[(state.stackIndex - 1 + sections.length) % sections.length];
+    if (!card || sections.length < 2) return;
     state.navSeq += 1;
     playMove(delta > 0);
     haptic(12);
-    if (!card) return;
     rotateStack(card, delta > 0 ? "back" : "front");
   }
 
@@ -1193,10 +1196,15 @@
     const sections = stackSections();
     const index = sections.findIndex((section) => section.id === id || section.dataset.sectionId === id);
     if (index >= 0) {
+      if (index === 0) return;
       state.navSeq += 1;
-      playMove(index > state.stackIndex);
+      playMove(true);
       haptic(12);
-      rotateStack(sections[index], "front");
+      // Rotate the cards in front of the target to the back, in order, so the
+      // deck keeps its sequence instead of pulling one card out of the middle.
+      const viewport = $("stackViewport");
+      sections.slice(0, index).forEach((card) => viewport.appendChild(card));
+      stackTo(0);
       return;
     }
     // Text-only sections are not deck cards: show them in the scrolling view.
