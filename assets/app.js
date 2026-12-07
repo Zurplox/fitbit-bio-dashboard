@@ -920,6 +920,7 @@
   function collectResultCards() {
     if (cardOrigins.size) return;
     const viewport = $("stackViewport");
+    viewport.querySelectorAll(":scope > .stack-proxy.empty").forEach((node) => node.remove());
     document.querySelectorAll("#stackViewport [data-result-key]").forEach((card, order) => {
       const proxy = document.createElement("section");
       proxy.className = "section stack-proxy";
@@ -947,6 +948,18 @@
       sectionHidden.set(section, section.hidden);
       section.hidden = true;
     });
+    // A source with nothing measured gets an honest card, not a blank screen.
+    if (!viewport.querySelector(":scope > .stack-proxy")) {
+      const empty = document.createElement("section");
+      empty.className = "section stack-proxy empty";
+      empty.dataset.label = "Nothing measured";
+      empty.innerHTML = `<div class="card empty-card">
+        <div class="label">This source</div>
+        <div class="figure">No readings</div>
+        <p class="sub">Nothing was measured for this source in the last sync. Pick another source, or open Page mode to see what else is here.</p>
+      </div>`;
+      viewport.appendChild(empty);
+    }
   }
 
   function restoreResultCards() {
@@ -961,6 +974,7 @@
       origin.proxy.remove();
     });
     cardOrigins.clear();
+    $("stackViewport").querySelectorAll(":scope > .stack-proxy.empty").forEach((node) => node.remove());
     sectionHidden.forEach((wasHidden, section) => { section.hidden = wasHidden; });
     sectionHidden.clear();
   }
@@ -1192,6 +1206,17 @@
     rotateStack(card, delta > 0 ? "back" : "front");
   }
 
+  // Turn the deck until `target` is on top, keeping the sequence intact.
+  function rotateToCard(target) {
+    const sections = stackSections();
+    const index = sections.indexOf(target);
+    if (index <= 0) return false;
+    const viewport = $("stackViewport");
+    sections.slice(0, index).forEach((card) => viewport.appendChild(card));
+    stackTo(0);
+    return true;
+  }
+
   function goToSection(id) {
     const sections = stackSections();
     const index = sections.findIndex((section) => section.id === id || section.dataset.sectionId === id);
@@ -1200,11 +1225,7 @@
       state.navSeq += 1;
       playMove(true);
       haptic(12);
-      // Rotate the cards in front of the target to the back, in order, so the
-      // deck keeps its sequence instead of pulling one card out of the middle.
-      const viewport = $("stackViewport");
-      sections.slice(0, index).forEach((card) => viewport.appendChild(card));
-      stackTo(0);
+      rotateToCard(sections[index]);
       return;
     }
     // Text-only sections are not deck cards: show them in the scrolling view.
@@ -2312,6 +2333,21 @@
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (state.stackMode && (event.key === "ArrowRight" || event.key === "ArrowLeft") && !event.target.closest(".hr-ribbon svg")) {
         cycleStack(event.key === "ArrowRight" ? 1 : -1);
+        event.preventDefault();
+        return;
+      }
+      // Home/End jump to the first or last card, as the shortcuts panel says.
+      if (state.stackMode && (event.key === "Home" || event.key === "End") && !event.target.closest(".hr-ribbon svg")) {
+        const sections = stackSections();
+        if (!sections.length) return;
+        const orderOf = (card) => (has(Number(card.dataset.order)) ? Number(card.dataset.order) : -1);
+        const wantLast = event.key === "End";
+        const target = sections.reduce((best, card) =>
+          (wantLast ? orderOf(card) > orderOf(best) : orderOf(card) < orderOf(best)) ? card : best, sections[0]);
+        state.navSeq += 1;
+        playMove(wantLast);
+        haptic(12);
+        rotateToCard(target);
         event.preventDefault();
         return;
       }

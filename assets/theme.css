@@ -727,6 +727,10 @@ body.stack-mode .section.stack-proxy .mini-trend { height: 44px; }
 body.stack-mode .section.stack-proxy,
 body.stack-mode .section.stack-proxy * { user-select: none; -webkit-user-select: none; }
 body.stack-mode .section.stack-proxy[data-state="plain"].active { background: var(--surface); }
+body.stack-mode .section.stack-proxy.empty { border-style: dashed; }
+.empty-card { display: flex; flex-direction: column; justify-content: center; gap: 8px; text-align: center; align-items: center; height: 100%; }
+.empty-card .figure { font-size: 28px; }
+.empty-card .sub { max-width: 30ch; }
 body.stack-mode .section.stack-proxy[data-state="plain"].charged,
 body.stack-mode .section.stack-proxy[data-state="bad"].charged {
   box-shadow: 0 26px 54px rgba(23, 23, 27, .24);
